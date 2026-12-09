@@ -5046,6 +5046,7 @@ func TestAccResourceContainerImportTimeoutDefaults(t *testing.T) {
 						"timeout_update":  "1800",
 						"timeout_delete":  "60",
 						"timeout_migrate": "1800",
+						"timeout_start":   "300",
 						"migrate":         "false",
 					}
 

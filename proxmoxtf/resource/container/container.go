@@ -108,6 +108,7 @@ const (
 	dvTimeoutUpdate                     = 1800
 	dvTimeoutDelete                     = 60
 	dvTimeoutMigrate                    = 1800
+	dvTimeoutStart                      = 300
 	dvWaitForIPTimeout                  = "5m"
 	dvUnprivileged                      = false
 
@@ -221,6 +222,7 @@ const (
 	mkTimeoutUpdate                     = "timeout_update"
 	mkTimeoutDelete                     = "timeout_delete"
 	mkTimeoutMigrate                    = "timeout_migrate"
+	mkTimeoutStart                      = "timeout_start"
 	mkUnprivileged                      = "unprivileged"
 	mkVMID                              = "vm_id"
 
@@ -1151,11 +1153,11 @@ func Container() *schema.Resource {
 				Optional:    true,
 				Default:     dvTimeoutMigrate,
 			},
-			"timeout_start": {
+			mkTimeoutStart: {
 				Type:        schema.TypeInt,
 				Description: "Start container timeout",
 				Optional:    true,
-				Default:     300,
+				Default:     dvTimeoutStart,
 				Deprecated: "This field is deprecated and will be removed in a future release. " +
 					"An overall operation timeout (`timeout_create` / `timeout_clone`) is used instead.",
 			},
@@ -3801,6 +3803,7 @@ func containerRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diag
 	diags = setDefaultIfNotExists(d, diags, mkTimeoutUpdate, dvTimeoutUpdate)
 	diags = setDefaultIfNotExists(d, diags, mkTimeoutDelete, dvTimeoutDelete)
 	diags = setDefaultIfNotExists(d, diags, mkTimeoutMigrate, dvTimeoutMigrate)
+	diags = setDefaultIfNotExists(d, diags, mkTimeoutStart, dvTimeoutStart)
 	diags = setDefaultIfNotExists(d, diags, mkMigrate, dvMigrate)
 
 	return diags
