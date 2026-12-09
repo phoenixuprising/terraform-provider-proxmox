@@ -3985,6 +3985,23 @@ func TestAccResourceContainerCPUCoresUnset(t *testing.T) {
 				PlanOnly:  true,
 			},
 			{
+				// Import must retain the API's explicit one-core value rather than treating it as the unset default.
+				ResourceName:  accTestContainerName,
+				ImportState:   true,
+				ImportStateId: fmt.Sprintf("%s/%d", te.NodeName, accTestContainerID),
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					if len(states) != 1 {
+						return fmt.Errorf("expected 1 imported state, got %d", len(states))
+					}
+					attrs := states[0].Attributes
+					if attrs["cpu.0.architecture"] != "amd64" || attrs["cpu.0.cores"] != "1" {
+						return fmt.Errorf("expected architecture=amd64 cores=1 after import, got architecture=%q cores=%q",
+							attrs["cpu.0.architecture"], attrs["cpu.0.cores"])
+					}
+					return nil
+				},
+			},
+			{
 				Config: config(`cpu {
 					limit = 2
 				}`),

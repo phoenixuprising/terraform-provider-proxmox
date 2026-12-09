@@ -32,6 +32,53 @@ func TestContainerInstantiation(t *testing.T) {
 	}
 }
 
+func TestOmittedLegacyContainerCPUBlock(t *testing.T) {
+	t.Parallel()
+
+	cpu := func(arch string, cores, limit, units cty.Value) cty.Value {
+		return cty.ObjectVal(map[string]cty.Value{
+			mkCPUArchitecture: cty.StringVal(arch),
+			mkCPUCores:        cores,
+			mkCPULimit:        limit,
+			mkCPUUnits:        units,
+		})
+	}
+	zero, one, two := cty.NumberIntVal(0), cty.NumberIntVal(1), cty.NumberIntVal(2)
+	defaults := cpu("amd64", one, zero, zero)
+	block := func(cpu cty.Value) cty.Value { return cty.ListVal([]cty.Value{cpu}) }
+	legacy := block(defaults)
+	omitted := cty.ListValEmpty(defaults.Type())
+	unknown := cty.UnknownVal(legacy.Type())
+
+	tests := []struct {
+		name          string
+		config, prior cty.Value
+		want          bool
+	}{
+		{"omitted legacy defaults", omitted, legacy, true},
+		{"explicit matching", legacy, legacy, false},
+		{"explicit different cores", block(cpu("amd64", two, zero, zero)), legacy, false},
+		{"explicit zero cores", block(cpu("amd64", zero, zero, zero)), legacy, false},
+		{"unknown configuration", unknown, legacy, false},
+		{"null configuration", cty.NullVal(legacy.Type()), legacy, false},
+		{"empty prior", omitted, omitted, false},
+		{"unknown prior", omitted, unknown, false},
+		{"null prior item", omitted, block(cty.NullVal(defaults.Type())), false},
+		{"unset cores", omitted, block(cpu("amd64", zero, zero, zero)), false},
+		{"unknown cores", omitted, block(cpu("amd64", cty.UnknownVal(cty.Number), zero, zero)), false},
+		{"nondefault architecture", omitted, block(cpu("arm64", one, zero, zero)), false},
+		{"nondefault cores", omitted, block(cpu("amd64", two, zero, zero)), false},
+		{"nondefault limit", omitted, block(cpu("amd64", one, two, zero)), false},
+		{"nondefault units", omitted, block(cpu("amd64", one, zero, cty.NumberIntVal(2048))), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, isOmittedLegacyContainerCPUBlock(tt.config, tt.prior))
+		})
+	}
+}
+
 // TestContainerSchema tests the Container schema.
 func TestContainerSchema(t *testing.T) {
 	t.Parallel()

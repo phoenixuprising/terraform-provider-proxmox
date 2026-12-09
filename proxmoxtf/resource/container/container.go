@@ -327,9 +327,10 @@ func Container() *schema.Resource {
 				MinItems: 0,
 			},
 			mkCPU: {
-				Type:        schema.TypeList,
-				Description: "The CPU allocation",
-				Optional:    true,
+				Type:             schema.TypeList,
+				Description:      "The CPU allocation",
+				Optional:         true,
+				DiffSuppressFunc: suppressContainerCPUBlockRemoval,
 				DefaultFunc: func() (any, error) {
 					return []any{
 						map[string]any{
@@ -1294,10 +1295,42 @@ func Container() *schema.Resource {
 					return nil, fmt.Errorf("failed setting state during import: %w", err)
 				}
 
+				// An empty architecture marks the first read without changing how existing state refreshes.
+				if err = d.Set(mkCPU, []any{map[string]any{mkCPUArchitecture: ""}}); err != nil {
+					return nil, fmt.Errorf("failed setting CPU import marker: %w", err)
+				}
+
 				return []*schema.ResourceData{d}, nil
 			},
 		},
 	}
+}
+
+func suppressContainerCPUBlockRemoval(_, _, _ string, d *schema.ResourceData) bool {
+	cfg := d.GetRawConfig()
+
+	state := d.GetRawState()
+	if cfg.IsNull() || !cfg.IsKnown() || state.IsNull() || !state.IsKnown() {
+		return false
+	}
+
+	return isOmittedLegacyContainerCPUBlock(cfg.GetAttr(mkCPU), state.GetAttr(mkCPU))
+}
+
+func isOmittedLegacyContainerCPUBlock(config, prior cty.Value) bool {
+	// Keep the legacy one-core allocation when HCL omits the block, but honor explicit CPU settings.
+	if config.IsNull() || !config.IsKnown() || config.LengthInt() != 0 ||
+		prior.IsNull() || !prior.IsKnown() || prior.LengthInt() != 1 {
+		return false
+	}
+
+	cpu := prior.AsValueSlice()[0]
+
+	return cpu.IsKnown() && !cpu.IsNull() &&
+		cpu.GetAttr(mkCPUArchitecture).RawEquals(cty.StringVal(dvCPUArchitecture)) &&
+		cpu.GetAttr(mkCPUCores).RawEquals(cty.NumberIntVal(1)) &&
+		cpu.GetAttr(mkCPULimit).RawEquals(cty.NumberIntVal(0)) &&
+		cpu.GetAttr(mkCPUUnits).RawEquals(cty.NumberIntVal(0))
 }
 
 func containerCreate(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
@@ -3061,20 +3094,26 @@ func containerRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diag
 	}
 
 	currentCPU := d.Get(mkCPU).([]any)
+	importCPU := len(currentCPU) > 0 && currentCPU[0] != nil && currentCPU[0].(map[string]any)[mkCPUArchitecture] == ""
 
-	if len(clone) > 0 {
-		if len(currentCPU) > 0 {
-			err := d.Set(mkCPU, []any{cpu})
-			diags = append(diags, diag.FromErr(err)...)
-		}
-	} else if len(currentCPU) > 0 ||
+	readCPU := func() {
+		err := d.Set(mkCPU, []any{cpu})
+		diags = append(diags, diag.FromErr(err)...)
+	}
+
+	switch {
+	case len(clone) > 0 && len(currentCPU) > 0:
+		readCPU()
+	case len(clone) == 0 && ((len(currentCPU) > 0 && !importCPU) ||
+		(importCPU && cpu[mkCPUCores] == 1) ||
 		cpu[mkCPUArchitecture] != dvCPUArchitecture ||
 		// containers created before cores became optional have cores=1 and no cpu block
 		(cpu[mkCPUCores] != dvCPUCores && cpu[mkCPUCores] != 1) ||
 		cpu[mkCPULimit] != dvCPULimit ||
-		cpu[mkCPUUnits] != dvCPUUnits {
-		err := d.Set(mkCPU, []any{cpu})
-		diags = append(diags, diag.FromErr(err)...)
+		cpu[mkCPUUnits] != dvCPUUnits):
+		readCPU()
+	case importCPU:
+		diags = append(diags, diag.FromErr(d.Set(mkCPU, nil))...)
 	}
 
 	// Compare the disk configuration to the one stored in the state.
