@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.125.3](https://github.com/bpg/terraform-provider-proxmox/compare/v0.125.2...v0.125.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **sdn:** update subnet in place instead of replacing it ([#3412](https://github.com/bpg/terraform-provider-proxmox/issues/3412)) ([0e90d2e](https://github.com/bpg/terraform-provider-proxmox/commit/0e90d2e34655dcc08a5087447693e8c0e43beb77))
+
+
+### Miscellaneous
+
+* **ci:** update googleapis/release-please-action digest (45996ed → 21a2b05) ([#3407](https://github.com/bpg/terraform-provider-proxmox/issues/3407)) ([b235156](https://github.com/bpg/terraform-provider-proxmox/commit/b23515617458c56e89b3c6699a39ca30750c1e4d))
+* **deps:** update image golang (1.27.4 → 1.27.5) ([#3408](https://github.com/bpg/terraform-provider-proxmox/issues/3408)) ([8b2f3e4](https://github.com/bpg/terraform-provider-proxmox/commit/8b2f3e4045b15d204f2b0ae07821cfdce1ca7629))
+* **deps:** update module github.com/brianvoe/gofakeit/v7 (v7.18.11 → v7.18.12) ([#3409](https://github.com/bpg/terraform-provider-proxmox/issues/3409)) ([6c10a31](https://github.com/bpg/terraform-provider-proxmox/commit/6c10a31901b7c25cbedcee5cbfc1c8988bc5a14d))
+* **deps:** update module github.com/diskfs/go-diskfs (v1.9.4 → v1.9.5) ([#3410](https://github.com/bpg/terraform-provider-proxmox/issues/3410)) ([ce4737a](https://github.com/bpg/terraform-provider-proxmox/commit/ce4737aca8f8b3a30a0d0721714c5aa7117a4b5a))
+
 ## [0.125.2](https://github.com/bpg/terraform-provider-proxmox/compare/v0.125.1...v0.125.2) (2026-12-08)
 
 
