@@ -5041,6 +5041,7 @@ func TestAccResourceContainerImportTimeoutDefaults(t *testing.T) {
 					}
 
 					wantDefaults := map[string]string{
+						"vm_id":           strconv.Itoa(accTestContainerID),
 						"timeout_create":  "1800",
 						"timeout_clone":   "1800",
 						"timeout_update":  "1800",

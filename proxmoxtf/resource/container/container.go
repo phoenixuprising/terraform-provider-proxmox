@@ -1287,10 +1287,19 @@ func Container() *schema.Resource {
 					return nil, err
 				}
 
+				vmID, err := strconv.Atoi(id)
+				if err != nil {
+					return nil, fmt.Errorf("invalid container ID %q: %w", id, err)
+				}
+
 				d.SetId(id)
 
 				err = d.Set(mkNodeName, node)
 				if err != nil {
+					return nil, fmt.Errorf("failed setting state during import: %w", err)
+				}
+
+				if err = d.Set(mkVMID, vmID); err != nil {
 					return nil, fmt.Errorf("failed setting state during import: %w", err)
 				}
 

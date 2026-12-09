@@ -32,6 +32,34 @@ func TestContainerInstantiation(t *testing.T) {
 	}
 }
 
+func TestContainerImportSetsVMID(t *testing.T) {
+	t.Parallel()
+
+	container := Container()
+	d := container.TestResourceData()
+	d.SetId("pve/123")
+
+	states, err := container.Importer.StateContext(t.Context(), d, nil)
+	require.NoError(t, err)
+	require.Len(t, states, 1)
+
+	state := states[0].State()
+	assert.Equal(t, "123", state.Attributes[mkVMID])
+	assert.Equal(t, "pve", state.Attributes[mkNodeName])
+	assert.Equal(t, "123", state.ID)
+}
+
+func TestContainerImportRejectsNonNumericVMID(t *testing.T) {
+	t.Parallel()
+
+	container := Container()
+	d := container.TestResourceData()
+	d.SetId("pve/not-a-number")
+
+	_, err := container.Importer.StateContext(t.Context(), d, nil)
+	require.ErrorContains(t, err, "invalid container ID")
+}
+
 // TestContainerSchema tests the Container schema.
 func TestContainerSchema(t *testing.T) {
 	t.Parallel()
